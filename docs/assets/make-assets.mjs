@@ -110,7 +110,9 @@ function trail(t) {
   ink += line(30, G, 1010, G);
   // trail with four waypoints up to the summit
   const wp = [[170, 360], [270, 300], [330, 215], [400, 150]];
-  acc += `<path d="${curve([[120, G - 4], ...wp, [440, 92]])}" fill="none" stroke="${t.acc}" stroke-width="2.4" stroke-dasharray="3 7" stroke-linecap="round"/>`;
+  // the trail stops at each waypoint ring, so no dash runs through a digit (dark has no fill behind the rings)
+  acc += `<mask id="wp"><rect width="${W}" height="${H}" fill="#fff"/>${wp.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="18" fill="#000"/>`).join('')}</mask>`;
+  acc += `<path d="${curve([[120, G - 4], ...wp, [440, 92]])}" mask="url(#wp)" fill="none" stroke="${t.acc}" stroke-width="2.4" stroke-dasharray="3 7" stroke-linecap="round"/>`;
   wp.forEach(([x, y], i) => {
     acc += `<circle cx="${x}" cy="${y}" r="13" fill="${t.bg ? t.paper : 'none'}" stroke="${t.acc}" stroke-width="2.4"/>`;
     txt += `<text x="${x}" y="${y + 5.5}" class="m" text-anchor="middle" style="font-size:15px;fill:${t.accText}">${i + 1}</text>`;
@@ -121,7 +123,7 @@ function trail(t) {
   txt += T(486, 56, 'summit: the exam');
   // what happens at a waypoint
   txt += T(40, 150, 'at each waypoint:') + T(40, 176, 'read the chapter,') + T(40, 202, 'then play its quiz');
-  ink += curve([[150, 214], [190, 250], [250, 292]]) + head(250, 292, Math.PI * 0.2);
+  ink += curve([[150, 214], [190, 256], [238, 294]]) + head(238, 294, Math.PI * 0.22);
   // after the exam: down into the Fundus
   ink += curve([[560, 120], [660, 130], [740, 190]]) + head(740, 190, Math.PI * 0.27);
   txt += T(586, 104, 'after the exam');
