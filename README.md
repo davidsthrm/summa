@@ -20,12 +20,12 @@ After the exam a course moves to the Fundus, sorted by topic. It rests there unt
 
 Every question sits in one of six boxes. A right answer moves it one box up and doubles the time until it comes back, a wrong one sends it back to box 0. When a course has an exam date, every question below box 4 is due again by 6 am on exam day. Questions start as multiple choice and turn into free text once you know them; the app checks free text on the device and allows for typos and word endings.
 
-**answer:** quiz yourself, repeat after 1 to 16 days, and keep old courses in review after the exam.
-
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/skill-dark.svg">
 <img alt="slides, exercise sheet and mock exam go into a Claude skill, which builds a course: guide, waypoints and an exercise list" src="docs/assets/skill-light.svg" width="800"></picture>
 
 My courses come from lecture scripts: a Claude skill turns slides, exercise sheet and mock exam into a guide, quizzes and an exercise list, then checks every number. Those courses stay private. This repo has the engine and two courses anyone can play: business basics, written for this demo, and the flags of the world. The app is in German and runs from one html file, offline. [Try it in the browser](https://davidsthrm.github.io/summa/).
+
+**answer:** quiz yourself, repeat after 1 to 16 days, and keep old courses in review after the exam.
 
 <sub>in daily use, dev notes in [docs/dev.md](docs/dev.md)<br>
 vanilla js, one html file, node, playwright, cloudflare pages, d1<br>
