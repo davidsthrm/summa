@@ -8,11 +8,12 @@ import { chromium } from 'playwright';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const out = path.join(root, 'docs/assets');
-const ACCENT = '#3D5A80';
+// Portfolio palette: summa's own orange; acc for graphics, accText for text in the accent; dark SVGs have no background (bg: false)
 const THEMES = {
-  light: { paper: '#FAFAF7', ink: '#1A1A1A', quiet: '#8A8A85', line: ACCENT },
-  dark: { paper: '#111111', ink: '#EDEDED', quiet: '#6E6E6A', line: '#8FA9CF' }, // accent lines and digits, lighter on dark paper
+  light: { paper: '#FAFAF7', ink: '#1A1A1A', quiet: '#8A8A85', acc: '#FF5A1F', accText: '#B43B0A', bg: true },
+  dark: { paper: '#0D1117', ink: '#E6EDF3', quiet: '#8B949E', acc: '#FF6B2C', accText: '#FF6B2C', bg: false },
 };
+const FILL = 0.2; // accent fills in sketches, 15 to 25 %
 const font = f => fs.readFileSync(path.join(root, 'assets/fonts', f)).toString('base64');
 const FONTS = `@font-face{font-family:Geist;font-weight:100 900;src:url(data:font/woff2;base64,${font('geist.woff2')}) format("woff2")}
 @font-face{font-family:"Geist Mono";font-weight:100 900;src:url(data:font/woff2;base64,${font('geist-mono.woff2')}) format("woff2")}`;
@@ -74,14 +75,14 @@ function diagram(t) {
   txt += `<text x="${(L + R) / 2}" y="${yb + 120}" class="t" text-anchor="middle">wrong answer: back to box 0, it comes back today</text>`;
   // the summit is the exam
   const sx = bx(5) + bw + 70, sy = y0 + bh;
-  acc += `<path d="M${sx - 52} ${sy}L${sx} ${sy - 96}L${sx + 52} ${sy}Z" fill="${ACCENT}" fill-opacity=".9" stroke="none"/>`;
+  acc += `<path d="M${sx - 52} ${sy}L${sx} ${sy - 96}L${sx + 52} ${sy}Z" fill="${t.acc}" fill-opacity="${FILL}" stroke="none"/>`;
   ink += line(sx - 52, sy, sx, sy - 96) + line(sx, sy - 96, sx + 52, sy) + line(sx + 52, sy, sx - 52, sy);
   txt += `<text x="${sx}" y="${sy + 30}" class="q" text-anchor="middle">exam</text>`;
   txt += `<text x="${sx}" y="${y0 - 62}" class="t" text-anchor="middle">below box 4: due by</text><text x="${sx}" y="${y0 - 36}" class="t" text-anchor="middle">6 am on exam day</text>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
 <style>${FONTS}
 text{font-family:Geist,sans-serif;fill:${t.ink}}.t{font-size:19px}.q{font-size:16px;fill:${t.quiet}}.m{font-family:"Geist Mono",monospace;font-size:19px}</style>
-<rect width="${W}" height="${H}" fill="${t.paper}"/>
+${t.bg ? `<rect width="${W}" height="${H}" fill="${t.paper}"/>` : ''}
 ${acc}<path d="${ink}" fill="none" stroke="${t.ink}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
 ${txt}
 </svg>
@@ -91,7 +92,7 @@ ${txt}
 const svg = (t, W, H, acc, ink, txt, quiet = '') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
 <style>${FONTS}
 text{font-family:Geist,sans-serif;fill:${t.ink}}.t{font-size:19px}.q{font-size:16px;fill:${t.quiet}}.m{font-family:"Geist Mono",monospace;font-size:17px}</style>
-<rect width="${W}" height="${H}" fill="${t.paper}"/>
+${t.bg ? `<rect width="${W}" height="${H}" fill="${t.paper}"/>` : ''}
 ${acc}<path d="${quiet}" fill="none" stroke="${t.quiet}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="${ink}" fill="none" stroke="${t.ink}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
 ${txt}
@@ -109,14 +110,14 @@ function trail(t) {
   ink += line(30, G, 1010, G);
   // trail with four waypoints up to the summit
   const wp = [[170, 360], [270, 300], [330, 215], [400, 150]];
-  acc += `<path d="${curve([[120, G - 4], ...wp, [440, 92]])}" fill="none" stroke="${t.line}" stroke-width="2.4" stroke-dasharray="3 7" stroke-linecap="round"/>`;
+  acc += `<path d="${curve([[120, G - 4], ...wp, [440, 92]])}" fill="none" stroke="${t.acc}" stroke-width="2.4" stroke-dasharray="3 7" stroke-linecap="round"/>`;
   wp.forEach(([x, y], i) => {
-    acc += `<circle cx="${x}" cy="${y}" r="13" fill="${t.paper}" stroke="${t.line}" stroke-width="2.4"/>`;
-    txt += `<text x="${x}" y="${y + 5.5}" class="m" text-anchor="middle" style="font-size:15px;fill:${t.line}">${i + 1}</text>`;
+    acc += `<circle cx="${x}" cy="${y}" r="13" fill="${t.bg ? t.paper : 'none'}" stroke="${t.acc}" stroke-width="2.4"/>`;
+    txt += `<text x="${x}" y="${y + 5.5}" class="m" text-anchor="middle" style="font-size:15px;fill:${t.accText}">${i + 1}</text>`;
   });
   // flag on the summit
   ink += line(440, 82, 440, 38);
-  acc += `<path d="M441 39L474 49L441 60Z" fill="${ACCENT}"/>`;
+  acc += `<path d="M441 39L474 49L441 60Z" fill="${t.acc}"/>`;
   txt += T(486, 56, 'summit: the exam');
   // what happens at a waypoint
   txt += T(40, 150, 'at each waypoint:') + T(40, 176, 'read the chapter,') + T(40, 202, 'then play its quiz');
@@ -128,7 +129,7 @@ function trail(t) {
   quiet += curve([[740, G], [790, 330], [830, 300], [870, 330], [920, G]]) + curve([[860, G], [910, 345], [950, 330], [1000, G]]);
   // fog over a waypoint that is due again
   const fx = 830, fy = 300;
-  acc += `<circle cx="${fx}" cy="${fy}" r="9" fill="${t.paper}" stroke="${t.line}" stroke-width="2.2"/>`;
+  acc += `<circle cx="${fx}" cy="${fy}" r="9" fill="${t.bg ? t.paper : 'none'}" stroke="${t.acc}" stroke-width="2.2"/>`;
   quiet += [0, 1, 2].map(k => curve([[fx - 46 + k * 8, fy - 22 - k * 13], [fx - 20 + k * 8, fy - 30 - k * 13], [fx + 6 + k * 8, fy - 22 - k * 13], [fx + 32 + k * 8, fy - 30 - k * 13], [fx + 54 + k * 8, fy - 22 - k * 13]])).join('');
   txt += T(870, G + 34, 'the Fundus', 't', 'middle');
   txt += T(774, 266, 'fog: due again', 'q', 'end');
@@ -153,7 +154,7 @@ function skill(t) {
   txt += T(530, 202, 'outline, chapters, quizzes,', 'q', 'middle') + T(530, 226, 'then check every number', 'q', 'middle');
   ink += curve([[694, 170], [750, 162], [806, 170]]) + head(806, 170, 0.1);
   // the course: a mountain with a trail
-  acc += `<path d="M820 236L895 96L970 236Z" fill="${ACCENT}" fill-opacity=".9"/>`;
+  acc += `<path d="M820 236L895 96L970 236Z" fill="${t.acc}" fill-opacity="${FILL}"/>`;
   ink += line(820, 236, 895, 96) + line(895, 96, 970, 236) + line(970, 236, 820, 236);
   txt += T(895, 284, 'guide, waypoints,', 't', 'middle') + T(895, 310, 'exercise list', 't', 'middle');
   return svg(t, W, H, acc, ink, txt, quiet);
@@ -170,7 +171,7 @@ function mountain(t, cx, cy) {
       const th = a * Math.PI / 180, q = 1 + 0.13 * Math.sin(2 * th + ph[0] + k * 0.15) + 0.07 * Math.sin(3 * th + ph[1] - k * 0.1) + 0.035 * Math.sin(5 * th + ph[2]);
       pts.push(`${f1(cx + r * q * Math.cos(th) * 1.15)},${f1(cy + r * q * Math.sin(th) * 0.82)}`);
     }
-    s += `<polygon points="${pts.join(' ')}" fill="${ACCENT}" fill-opacity="${(0.07 + (8 - k) * 0.035).toFixed(3)}" stroke="${ACCENT}" stroke-opacity="${k % 2 ? 0.45 : 0.85}" stroke-width="${k % 2 ? 1 : 1.6}"/>`;
+    s += `<polygon points="${pts.join(' ')}" fill="${t.acc}" fill-opacity="${(0.04 + (8 - k) * 0.026).toFixed(3)}" stroke="${t.acc}" stroke-opacity="${k % 2 ? 0.45 : 0.85}" stroke-width="${k % 2 ? 1 : 1.6}"/>`;
   }
   s += `<path d="M${cx - 13} ${cy + 8}L${cx} ${cy - 14}L${cx + 13} ${cy + 8}Z" fill="${t.ink}"/>`;
   return s;
