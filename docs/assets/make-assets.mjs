@@ -152,7 +152,7 @@ function skill(t) {
   // arrow, the skill, arrow
   ink += curve([[240, 170], [300, 162], [362, 170]]) + head(362, 170, 0.1);
   ink += rect(390, 92, 280, 156);
-  txt += T(530, 134, 'claude skill', 't', 'middle') + T(530, 166, 'lernkurs-aus-skript', 'm', 'middle');
+  txt += T(530, 134, 'claude skill', 't', 'middle') + T(530, 166, 'exam-course', 'm', 'middle');
   txt += T(530, 202, 'outline, chapters, quizzes,', 'q', 'middle') + T(530, 226, 'then check every number', 'q', 'middle');
   ink += curve([[694, 170], [750, 162], [806, 170]]) + head(806, 170, 0.1);
   // the course: a mountain with a trail
