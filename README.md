@@ -20,7 +20,7 @@ After the exam a course moves to the Fundus, sorted by topic. It rests there unt
 
 Every question sits in one of six boxes. A right answer moves it one box up and doubles the time until it comes back, a wrong one sends it back to box 0. When a course has an exam date, every question below box 4 is due again by 6 am on exam day. Questions start as multiple choice and turn into free text once you know them; the app checks free text on the device and allows for typos and word endings.
 
-**Answer in your own words, see it again after 1, 2, 4, 8 and 16 days, and keep old courses in review after the exam.**
+**answer:** quiz yourself, repeat after 1 to 16 days, and keep old courses in review after the exam.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/skill-dark.svg">
 <img alt="slides, exercise sheet and mock exam go into a Claude skill, which builds a course: guide, waypoints and an exercise list" src="docs/assets/skill-light.svg" width="800"></picture>
