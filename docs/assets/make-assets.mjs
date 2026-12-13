@@ -109,7 +109,7 @@ function heroHTML(t) {
   return `<!doctype html><html><head><style>${FONTS}
 *{margin:0}body{width:1280px;height:640px;background:${t.paper};color:${t.ink};font-family:Geist,sans-serif;position:relative;overflow:hidden}
 .name{position:absolute;left:96px;top:82px;font-size:24px;color:${t.quiet}}
-h1{position:absolute;left:96px;top:150px;font-size:62px;font-weight:500;line-height:1.12;letter-spacing:-0.02em}
+h1{position:absolute;left:96px;top:150px;font-size:62px;font-weight:400;line-height:1.12;letter-spacing:-0.02em}
 .tag{position:absolute;left:96px;top:330px;font-size:28px;color:${t.quiet}}
 svg{position:absolute;left:0;top:0}
 </style></head><body>
