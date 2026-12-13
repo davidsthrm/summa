@@ -4,7 +4,7 @@
 </picture>
 
 ## summa
-**how do i keep 25 courses in my head until the exam?**
+**how do i keep 25 courses in my head until the exam?**<br>
 all about learning, memory and games.
 
 <picture>
