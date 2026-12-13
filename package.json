@@ -1,0 +1,21 @@
+{
+  "name": "summa",
+  "version": "0.3.0",
+  "private": true,
+  "description": "a learning app in one html file, offline (the app is in German)",
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node tests/run-all.mjs",
+    "check": "npm run build && npm test",
+    "export": "node tools/export.mjs"
+  },
+  "devDependencies": {
+    "anki-apkg-export": "5.0.0",
+    "js-yaml": "4.1.0",
+    "playwright": "1.63.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
