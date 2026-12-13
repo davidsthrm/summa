@@ -1,0 +1,11 @@
+id: bwl
+name: Grundlagen BWL
+kind: pruefung
+thema: Management und Organisation
+color: '#13874b'
+examInfo: Klausur, 60 Minuten
+desc: Wirtschaften, Rechtsformen, Kosten und Gewinnschwelle, Bilanz und GuV. Ein Demokurs mit allgemeinem Grundwissen.
+boss: { n: 20, time: 1200, label: Klausur-Simulation }
+quellen:
+  - Eigene Zusammenstellung allgemeiner BWL-Grundlagen für die öffentliche Demo, nicht aus Vorlesungsunterlagen
+  - Mindestkapital nach GmbHG § 5 und AktG § 7
