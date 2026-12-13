@@ -41,6 +41,11 @@ const server = http.createServer((req, res) => {
   check(!redirected.length, 'kein umgeleiteter Eintrag im Cache ' + redirected.join(', '));
   await ctx.setOffline(true);
   check(await open(), 'ohne Netz startet die App aus dem Cache');
+  // Bilder liegen schon nach der Installation im Cache, auch nie angesehene (vorher fehlte offline das Bild einer Antipp-Frage)
+  // irgendein gebautes Bild, kein fester Kurs: die öffentliche Kopie hat andere Kurse
+  const bildPfad = fs.readdirSync(path.join(SITE, 'bilder'), { recursive: true }).map(f => String(f).split(path.sep).join('/')).filter(f => /\.(svg|webp|png)$/.test(f)).sort()[0];
+  const bild = await page.evaluate(async p => { const r = await fetch('bilder/' + p).catch(() => null); return r && r.ok; }, bildPfad);
+  check(bild, 'ohne Netz: nie angesehenes Bild kommt aus dem Cache');
   await ctx.setOffline(false);
   check(await open(url + '#/profil'), 'Unterseite per Adresse öffnet');
   await ctx.close();
@@ -53,7 +58,8 @@ const server = http.createServer((req, res) => {
   check(!(await open2(url)), 'alter Service Worker: zweiter Aufruf scheitert (der gemeldete Fehler)');
   sw = NEU;
   check(await open2(url + '?anmelden=1'), 'nach dem Fix: ?anmelden lädt die App am alten Worker vorbei');
-  await p2.waitForFunction(async () => !(await caches.keys()).includes('disco-alt'), null, { timeout: 8000 }).catch(() => {}); // neuer Worker aktiv, alter Cache weg
+  // neuer Worker aktiv, alter Cache weg (waitForFunction mit async-Prädikat wartete nie: ein Promise gilt als wahr)
+  await p2.evaluate(async () => { for (let i = 0; i < 100 && (await caches.keys()).includes('disco-alt'); i++) await new Promise(r => setTimeout(r, 100)); });
   check(await open2(url) && await open2(url), 'danach öffnet die App wieder normal');
   check(await p2.evaluate(() => localStorage.getItem('probe')) === '1', 'lokaler Lernstand bleibt erhalten');
 

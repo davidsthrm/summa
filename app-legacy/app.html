@@ -670,6 +670,16 @@ html[data-nav=pop]::view-transition-new(root){animation-name:vt-her-l}
 .tz[aria-pressed="true"]{border-color:#ff5a1f;background:rgba(255,90,31,.14)}
 .tz.right,.tz.missed{border-color:#13874b;background:rgba(19,135,75,.12)}.tz.missed{border-style:dashed;background:none}
 .tz.wrong{border-color:#d42a4c;background:rgba(212,42,76,.12)}
+/* Bild lädt nicht (offline, Anmeldung abgelaufen): Stellen als Liste mit ihrer Bezeichnung, damit die Runde spielbar bleibt */
+.qimg.tap.noimg{background:none;border:0;overflow:visible}
+.tap.noimg .tapw{display:grid;gap:8px;max-width:none}
+.tap.noimg img{display:none}
+.tap.noimg .tz{position:relative;left:auto!important;top:auto!important;width:auto!important;height:auto!important;min-height:48px;padding:12px 16px;text-align:left;font:inherit;font-weight:500;color:var(--ink);border-width:1.5px;border-color:var(--line);background:var(--surface)}
+.tap.noimg .tz::before{content:attr(aria-label)}
+.tap.noimg .tz[aria-pressed="true"]{border-color:#ff5a1f;background:rgba(255,90,31,.14)}
+.tap.noimg .tz.right,.tap.noimg .tz.missed{border-color:#13874b;background:rgba(19,135,75,.12)}.tap.noimg .tz.missed{border-style:dashed;background:none}
+.tap.noimg .tz.wrong{border-color:#d42a4c;background:rgba(212,42,76,.12)}
+.tap.noimg .tz::after{top:50%!important;right:12px!important;margin-top:-10px}
 .tz.right::after,.tz.missed::after,.tz.wrong::after{position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;color:#fff;font:700 13px/20px var(--font);text-align:center}
 .tz.right::after,.tz.missed::after{content:"\2713";background:#13874b}.tz.wrong::after{content:"\2715";font-size:12px;background:#d42a4c}
 .donkey{margin-top:var(--s5);padding:16px 18px;border-radius:var(--r);background:var(--surface-2);font-size:var(--t-s);line-height:1.5}
@@ -783,7 +793,6 @@ details.qa>p,details.qa>ul,details.qa>ol{max-width:66ch}
 .ue-ck[aria-pressed="true"] .ue-t{color:var(--ink-2)}
 .ue-t{line-height:1.35}
 .ue-t b{font-weight:600;margin-right:6px}
-.ue-t small{display:block;color:var(--ink-2);font-size:var(--t-xs)}
 .ue-fl{background:none;color:var(--ink-2)}
 .ue-fl[aria-pressed="true"]{color:var(--accent)}
 .ue-fl[aria-pressed="true"] .ic{fill:currentColor}
@@ -1127,8 +1136,9 @@ let COURSES=[],ALLQ=[],QBY={};
 function buildIndex(){
  COURSES=BUILTIN.map(c=>IMPORTS.find(i=>i.id===c.id)||c).concat(IMPORTS.filter(i=>!BUILTIN.some(c=>c.id===i.id)));
  /* Rechenaufgaben (t: num) kommen im Quiz nicht vor: gerechnet wird in den Übungen auf Papier. st.all behält alle Fragen,
-    damit die Fragen-IDs (kurs/station-index) stabil bleiben; st.qs und ALLQ sind das, was gespielt und gezählt wird. */
- ALLQ=[];const all=[];COURSES.forEach(c=>c.stations.forEach(st=>{st.all=st.all||st.qs;st.all.forEach((q,i)=>{q.id=c.id+'/'+(q.code?q.code:st.id+'-'+i);q.st=st.id;q.c=c.id;all.push(q);});st.qs=st.all.filter(q=>q.t!=='num');ALLQ.push(...st.qs);}));
+    damit die Fragen-IDs (kurs/station-index) stabil bleiben; st.qs und ALLQ sind das, was gespielt und gezählt wird.
+    Ebenso Fragen mit aus: true (Stoff, den die Prüfung nicht mehr verlangt): nicht im Wegpunkt, nicht in Generalprobe, Klausursimulation und Repetitio. */
+ ALLQ=[];const all=[];COURSES.forEach(c=>c.stations.forEach(st=>{st.all=st.all||st.qs;st.all.forEach((q,i)=>{q.id=c.id+'/'+(q.code?q.code:st.id+'-'+i);q.st=st.id;q.c=c.id;all.push(q);});st.qs=st.all.filter(q=>q.t!=='num'&&!q.aus);ALLQ.push(...st.qs);}));
  QBY=Object.fromEntries(all.map(q=>[q.id,q]));SIDX=null;}
 buildIndex();
 
@@ -1894,17 +1904,18 @@ function guideBtn(c){let k=-1;try{k=+(localStorage.getItem('summa-gk-'+c.id)??-1
 function qaBtn(c){let k=-1;try{k=+(localStorage.getItem(DOC.qa.key+c.id)??-1);}catch(e){}const n=(c.qa.match(/<section[^>]*>\s*<h2/g)||[]).length;
  return `<button class="btn quiet big qa-go" data-act="qa" data-c="${c.id}">${ic('target')}<span class="grow">Q&amp;A-Vorbereitung<small>${k>0&&k<n?`Weiter bei ${k+1} von ${n}`:guideMeta(c,'qa')}</small></span>${ic('right')}</button>`;}
 /* Übungen aus dem Übungsblatt (ue in der Station: [id, Nummer, Titel]): abhaken und merken; Stand in S.ue['kurs/id']={d,m,t} */
-function ueOf(c,s){const w=c.stations.indexOf(s)+1;return (s.ue||[]).map(([id,n,t])=>({k:c.id+'/'+id,n,t,w,s}));}
+function ueOf(c,s){return (s.ue||[]).map(([id,n,t])=>({k:c.id+'/'+id,n,t,s}));}
 const UE_ST=['noch nie gelöst','1 von 3 Mal gelöst','2 von 3 Mal gelöst','dreimal gelöst'],UE_AP=['false','mixed','mixed','true'];
-function ueRow(u,wo){const v=(S.ue||{})[u.k]||{},d=Math.min(v.d||0,3);
- return `<div class="ue-row"><button class="ue-ck" data-ue="d" data-k="${u.k}" data-n="${d}" aria-pressed="${UE_AP[d]}" title="${UE_ST[d]}"><span class="ue-box">${ic('check')}</span><span class="ue-t"><b>${esc(u.n)}</b>${esc(u.t)}${wo?`<small>Wegpunkt ${u.w}, ${esc(u.s.name)}</small>`:''}</span><span class="ue-z" aria-label="${UE_ST[d]}">${d===1||d===2?d+'/3':''}</span></button><button class="iconbtn ue-fl" data-ue="m" data-k="${u.k}" aria-pressed="${!!v.m}" aria-label="${esc(u.n)} merken" title="Merken">${ic('flag')}</button></div>`;}
-function ueGroup(title,it,hint,wo){const v=S.ue||{},k=it.filter(u=>((v[u.k]||{}).d||0)>=3).length;
- return `<div class="ue"><h3 class="sec ue-h"><span>${esc(title)}</span><span class="meta" data-ue-n>${k} von ${it.length} dreimal</span></h3>${hint?`<p class="meta">${hint}</p>`:''}<div class="list">${it.map(u=>ueRow(u,wo)).join('')}</div></div>`;}
+function ueRow(u){const v=(S.ue||{})[u.k]||{},d=Math.min(v.d||0,3);
+ return `<div class="ue-row"><button class="ue-ck" data-ue="d" data-k="${u.k}" data-n="${d}" aria-pressed="${UE_AP[d]}" title="${UE_ST[d]}"><span class="ue-box">${ic('check')}</span><span class="ue-t"><b>${esc(u.n)}</b>${esc(u.t)}</span><span class="ue-z" aria-label="${UE_ST[d]}">${d===1||d===2?d+'/3':''}</span></button><button class="iconbtn ue-fl" data-ue="m" data-k="${u.k}" aria-pressed="${!!v.m}" aria-label="${esc(u.n)} merken" title="Merken">${ic('flag')}</button></div>`;}
+function ueGroup(title,it,hint){const v=S.ue||{},k=it.filter(u=>((v[u.k]||{}).d||0)>=3).length;
+ return `<div class="ue"><h3 class="sec ue-h"><span>${esc(title)}</span><span class="meta" data-ue-n>${k} von ${it.length} dreimal</span></h3>${hint?`<p class="meta">${hint}</p>`:''}<div class="list">${it.map(u=>ueRow(u)).join('')}</div></div>`;}
 function ueBtn(c){const all=c.stations.flatMap(s=>ueOf(c,s));if(!all.length)return '';const v=S.ue||{},n=u=>(v[u.k]||{}).d||0,a=all.filter(u=>n(u)>=3).length,h=all.filter(u=>n(u)===1||n(u)===2).length,m=all.filter(u=>(v[u.k]||{}).m).length;
  return `<button class="btn quiet big ue-go" data-act="ue" data-c="${c.id}">${ic('check')}<span class="grow">Übungen<small>${a} von ${all.length} dreimal gelöst${h?`, ${h} angefangen`:''}${m?`, ${m} gemerkt`:''}</small></span>${ic('right')}</button>`;}
-function openUe(cid){const c=course(cid),v=S.ue||{},st=c.stations.filter(s=>(s.ue||[]).length),mk=st.flatMap(s=>ueOf(c,s)).filter(u=>(v[u.k]||{}).m);
+/* Übersicht: je Wegpunkt eine Gruppe, jede Aufgabe einmal; gemerkte erkennt man am Fähnchen (eine eigene Gruppe „Gemerkt“ zeigte doppelt und zog beim Merken nicht nach) */
+function openUe(cid){const c=course(cid),st=c.stations.filter(s=>(s.ue||[]).length);
  openOv(`<div class="ov-bar"><button class="iconbtn" data-x aria-label="Schließen">${ic('x')}</button><span class="ov-title"><b>Übungen</b><span>${esc(c.name)}</span></span></div>
- <section class="ue-all">${mk.length?ueGroup('Gemerkt',mk,'',true):''}${st.map(s=>ueGroup(`${c.stations.indexOf(s)+1} ${s.name}`,ueOf(c,s))).join('')}</section>`);}
+ <section class="ue-all">${st.map(s=>ueGroup(`${c.stations.indexOf(s)+1} ${s.name}`,ueOf(c,s))).join('')}</section>`);}
 function ueToggle(b){const k=b.dataset.k,f=b.dataset.ue;S.ue=S.ue||{};const v={...(S.ue[k]||{})};v[f]=f==='d'?(Math.min(v.d||0,3)+1)%4:v[f]?0:1;v.t=Date.now();S.ue[k]=v;save();
  $$(`[data-ue="${f}"][data-k="${k}"]`).forEach(x=>{if(f==='d'){x.setAttribute('aria-pressed',UE_AP[v.d]);x.dataset.n=v.d;x.title=UE_ST[v.d];const z=x.querySelector('.ue-z');z.textContent=v.d===1||v.d===2?v.d+'/3':'';z.setAttribute('aria-label',UE_ST[v.d]);}else x.setAttribute('aria-pressed',String(!!v.m));});
  $$('.ue').forEach(g=>{const n=g.querySelector('[data-ue-n]');if(n)n.textContent=`${g.querySelectorAll('.ue-ck[aria-pressed="true"]').length} von ${g.querySelectorAll('.ue-ck').length} dreimal`;});
@@ -2112,7 +2123,10 @@ $('#repDlg').addEventListener('click',e=>{const b=e.target.closest('[data-k]');i
 $('#repDlg').addEventListener('close',e=>{if(e.target.returnValue==='ok')repSave();e.target.returnValue='';});
 document.addEventListener('click',e=>{if(e.target.closest('[data-rep]')&&G&&G.q)repOpen(G.q.id);});
 $('#ovIn').addEventListener('click',e=>{
- if(e.target.closest('[data-x]')){if(G&&G.mode==='boss'&&G.i>0){ask('Simulation abbrechen?','Die bisherigen Antworten werden nicht gewertet.','Simulation abbrechen',{cancel:'Weitermachen'}).then(ok=>{if(ok)closeOv();});return;}closeOv();return;}
+ if(e.target.closest('[data-x]')){if(G&&G.mode==='boss'&&G.i>0){ask('Simulation abbrechen?','Die bisherigen Antworten werden nicht gewertet.','Simulation abbrechen',{cancel:'Weitermachen'}).then(ok=>{if(ok)closeOv();});return;}
+  /* Wegpunkt mit X verlassen: Treffer zählen anteilig für den Ring (sonst fiel er nach 20 von 24 auf 0), Sterne gibt es nur am Rundenende */
+  if(G&&G.mode==='station'&&G.st&&G.correct){const cs=CS(G.c.id);cs.best[G.st.id]=Math.max(cs.best[G.st.id]||0,G.correct/G.qs.length);save();}
+  closeOv();return;}
  const qi=e.target.closest('.qimg:not(.tap)');if(qi){qi.classList.toggle('zoom');qi.setAttribute('aria-label',qi.classList.contains('zoom')?'Bild verkleinern':'Bild vergrößern');return;}
  if(e.target.closest('[data-print]')&&GD){printGuide(GD.cid);return;}
  const tk=e.target.closest('[data-tk]');if(tk&&TK){const v=tk.dataset.tk;if(v==='open')talkOpen();else if(v==='again')startTalk(TK.cid);else talkRate(v==='1');return;}
@@ -2174,7 +2188,7 @@ function flash(el){el.classList.remove('flash');void el.offsetWidth;el.classList
 function solList(arr){return `<ul class="sol">${arr.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`;}
 /* Antippen (t: tap): Zonen in viewBox-Einheiten (q.vb aus dem Build) als Knöpfe über dem Bild */
 function tapFig(q){const [W,H]=q.vb,p=v=>+(v*100).toFixed(3)+'%';
- return `<figure class="qimg tap" role="group" aria-label="${esc(q.alt||'Bild')}"><div class="tapw"><img src="${imgURL(q.c,q.img)}" alt="">${q.z.map((z,k)=>`<button class="tz" data-z="${k}" aria-pressed="false" aria-label="${esc(z[0])}" style="left:${p(z[1]/W)};top:${p(z[2]/H)};width:${p(z[3]/W)};height:${p(z[4]/H)}"></button>`).join('')}</div></figure>`;}
+ return `<figure class="qimg tap" role="group" aria-label="${esc(q.alt||'Bild')}"><div class="tapw"><img src="${imgURL(q.c,q.img)}" alt="" onerror="this.closest('.tap').classList.add('noimg')">${q.z.map((z,k)=>`<button class="tz" data-z="${k}" aria-pressed="false" aria-label="${esc(z[0])}" style="left:${p(z[1]/W)};top:${p(z[2]/H)};width:${p(z[3]/W)};height:${p(z[4]/H)}"></button>`).join('')}</div></figure>`;}
 /* nach dem Prüfen: markierte Zonen in die Lücke zwischen Leiste und Ergebnisblatt scrollen */
 function tapReveal(){const f=$('.qimg.tap'),sh=$('#sheet .sheet-in'),bar=$('.ov-bar');if(!f||!sh)return;const ov=f.closest('.ov'),r=f.getBoundingClientRect(),top=bar?bar.getBoundingClientRect().bottom:0,bot=sh.getBoundingClientRect().top,gap=bot-top;
  if(r.top>=top&&r.bottom<=bot)return;ov.scrollBy({top:r.top-top-Math.max(8,(gap-r.height)/2),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}

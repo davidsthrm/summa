@@ -43,7 +43,7 @@ async function exportApkg(c, dir, out) {
     for (const f of c.bilder) apkg.addMedia(f, fs.readFileSync(path.join(dir, 'bilder', f)));
     let n = 0;
     for (const st of c.stations) {
-      const cards = st.qs.flatMap((q, i) => cardsOf(q, `${c.id}/${st.id}-${i}`));
+      const cards = st.qs.flatMap((q, i) => q.aus ? [] : cardsOf(q, `${c.id}/${st.id}-${i}`)); // aus: true = kein Prüfungsstoff mehr
       apkg.addCards(cards.map(k => ({ front: k.front, back: k.back, noteId: 'disco:' + k.id /* alter Name bleibt: gleiche ID = Anki aktualisiert statt zu verdoppeln */, deck: `Summa::${c.name}::${st.name}`, tags: [c.id, st.id] })));
       n += cards.length;
     }
@@ -55,7 +55,7 @@ async function exportApkg(c, dir, out) {
 function lernzettelHTML(c, dir) {
   const imgURL = f => 'data:' + ({ svg: 'image/svg+xml', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg' }[f.split('.').pop().toLowerCase()]) + ';base64,' + fs.readFileSync(path.join(dir, 'bilder', f)).toString('base64');
   const lesson = h => (h || '').replace(/src="bilder\/([^"]+)"/g, (m, f) => `src="${imgURL(f)}"`);
-  const qs = st => st.qs.map(q => `<li><p class="q">${esc(q.q)}</p>${q.img ? `<img class="qi" src="${imgURL(q.img)}" alt="">` : ''}<div class="a">${answerHTML(q)}</div></li>`).join('');
+  const qs = st => st.qs.filter(q => !q.aus).map(q => `<li><p class="q">${esc(q.q)}</p>${q.img ? `<img class="qi" src="${imgURL(q.img)}" alt="">` : ''}<div class="a">${answerHTML(q)}</div></li>`).join('');
   return `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>${esc(c.name)}</title><style>
   @page{size:A4;margin:16mm 15mm}body{font:10.5pt/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:#141414}
   h1{font-size:22pt;margin:0 0 2mm}h1+p{color:#62625d;margin:0 0 8mm}h2{font-size:15pt;margin:0 0 3mm;color:${c.color || '#141414'};break-before:page}
@@ -63,7 +63,7 @@ function lernzettelHTML(c, dir) {
   .vs .hd{font-weight:600;border-bottom:1.5px solid #141414}.donkey{background:#f1f1ec;padding:3mm;border-radius:2mm;margin-top:3mm}.donkey b{display:block}
   ol.qs{padding-left:6mm}ol.qs li{break-inside:avoid;margin:0 0 3mm}.q{font-weight:600;margin:0}.a{margin:1mm 0 0}.a .x{color:#62625d;margin:1mm 0 0}.qi{max-height:55mm}
   .meta{color:#62625d}.guide section>h2{break-before:auto;font-size:13pt;color:#141414;margin:7mm 0 2mm}.guide section>h3{font-size:11pt;break-after:avoid}.guide img,.guide .donkey{break-inside:avoid}</style></head><body>
-  <h1>${esc(c.name)}</h1><p>${esc(c.desc || '')}<br><span class="meta">Summa-Lernzettel, ${c.stations.length} Stationen, ${c.stations.reduce((a, s) => a + s.qs.length, 0)} Fragen</span></p>
+  <h1>${esc(c.name)}</h1><p>${esc(c.desc || '')}<br><span class="meta">Summa-Lernzettel, ${c.stations.length} Stationen, ${c.stations.reduce((a, s) => a + s.qs.filter(q => !q.aus).length, 0)} Fragen</span></p>
   ${c.guide ? `<div class="guide"><h2>Wanderführer</h2>${lesson(c.guide)}</div>` : ''}
   ${c.stations.map(st => `<h2>${esc(st.name)}</h2>${st.sub ? `<p class="meta">${esc(st.sub)}</p>` : ''}${lesson(st.lesson)}<h3>Fragen und Lösungen</h3><ol class="qs">${qs(st)}</ol>`).join('')}
   </body></html>`;

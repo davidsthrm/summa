@@ -84,7 +84,8 @@ fs.writeFileSync(path.join(site, 'manifest.webmanifest'), JSON.stringify({
     { src: 'icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
   ],
 }, null, 2));
-// Service Worker: App-Kern und Schrift beim Installieren vorhalten, Bilder beim ersten Abruf; /api nie aus dem Cache.
+// Service Worker: App-Kern, Schrift und alle Bilder beim Installieren vorhalten (Bilder einzeln, ein fehlendes bricht die Installation nicht ab);
+// vorher kamen Bilder erst beim ersten Abruf, offline oder mit abgelaufener Anmeldung fehlten neue Bilder. /api nie aus dem Cache.
 // Nur './', nie 'index.html': Cloudflare Pages leitet /index.html auf / um, und eine umgeleitete Antwort
 // als Seite lehnt Safari ab („Response served by service worker has redirections“).
 const core = ['./', 'manifest.webmanifest', ...icons.map(f => 'icons/' + f), ...FONTS.map(([, f]) => 'fonts/' + f)];
@@ -92,7 +93,8 @@ const version = crypto.createHash('sha256').update(index).update(imageFiles.map(
 fs.writeFileSync(path.join(site, 'sw.js'), `// erzeugt von tools/build.mjs
 const V = 'summa-${AUSGABE ? `a-${AUSGABE}-` : ''}${version}';
 const CORE = ${JSON.stringify(core)};
-self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting())));
+const BILDER = ${JSON.stringify(imageFiles.map(x => `bilder/${x.id}/${x.f}`))};
+self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(CORE).then(() => Promise.allSettled(BILDER.map(u => c.add(u))))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && ${AUSGABE ? `k.startsWith('summa-a-${AUSGABE}-')` : `!k.startsWith('summa-a-')`}).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
