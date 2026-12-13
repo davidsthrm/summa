@@ -1,4 +1,4 @@
-// Builds the README visuals in docs/assets/: hero (PNG), the repetition diagram (SVG) and the demo loop (GIF), light and dark.
+// Builds the README visuals in docs/assets/: hero (PNG), three sketches (SVG: trail, repetition loop, skill) and the demo loop (GIF), light and dark.
 // Run after `npm run build`: node docs/assets/make-assets.mjs   (needs Python 3 with Pillow for the GIF)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10,8 +10,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const out = path.join(root, 'docs/assets');
 const ACCENT = '#3D5A80';
 const THEMES = {
-  light: { paper: '#FAFAF7', ink: '#1A1A1A', quiet: '#8A8A85' },
-  dark: { paper: '#111111', ink: '#EDEDED', quiet: '#6E6E6A' },
+  light: { paper: '#FAFAF7', ink: '#1A1A1A', quiet: '#8A8A85', line: ACCENT },
+  dark: { paper: '#111111', ink: '#EDEDED', quiet: '#6E6E6A', line: '#8FA9CF' }, // accent lines and digits, lighter on dark paper
 };
 const font = f => fs.readFileSync(path.join(root, 'assets/fonts', f)).toString('base64');
 const FONTS = `@font-face{font-family:Geist;font-weight:100 900;src:url(data:font/woff2;base64,${font('geist.woff2')}) format("woff2")}
@@ -88,6 +88,77 @@ ${txt}
 `;
 }
 
+const svg = (t, W, H, acc, ink, txt, quiet = '') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
+<style>${FONTS}
+text{font-family:Geist,sans-serif;fill:${t.ink}}.t{font-size:19px}.q{font-size:16px;fill:${t.quiet}}.m{font-family:"Geist Mono",monospace;font-size:17px}</style>
+<rect width="${W}" height="${H}" fill="${t.paper}"/>
+${acc}<path d="${quiet}" fill="none" stroke="${t.quiet}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="${ink}" fill="none" stroke="${t.ink}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+${txt}
+</svg>
+`;
+const T = (x, y, s, c = 't', a = 'start') => `<text x="${x}" y="${y}" class="${c}" text-anchor="${a}">${s}</text>`;
+
+/** Sketch: one course from the first waypoint to the exam, and afterwards in the Fundus. */
+function trail(t) {
+  seed = 23;
+  const W = 1040, H = 470, G = 400;
+  let ink = '', quiet = '', acc = '', txt = '';
+  // the mountain and the ground
+  ink += curve([[40, G], [150, 330], [260, 250], [360, 150], [440, 82], [520, 150], [610, 290], [700, G]]);
+  ink += line(30, G, 1010, G);
+  // trail with four waypoints up to the summit
+  const wp = [[170, 360], [270, 300], [330, 215], [400, 150]];
+  acc += `<path d="${curve([[120, G - 4], ...wp, [440, 92]])}" fill="none" stroke="${t.line}" stroke-width="2.4" stroke-dasharray="3 7" stroke-linecap="round"/>`;
+  wp.forEach(([x, y], i) => {
+    acc += `<circle cx="${x}" cy="${y}" r="13" fill="${t.paper}" stroke="${t.line}" stroke-width="2.4"/>`;
+    txt += `<text x="${x}" y="${y + 5.5}" class="m" text-anchor="middle" style="font-size:15px;fill:${t.line}">${i + 1}</text>`;
+  });
+  // flag on the summit
+  ink += line(440, 82, 440, 38);
+  acc += `<path d="M441 39L474 49L441 60Z" fill="${ACCENT}"/>`;
+  txt += T(486, 56, 'summit: the exam');
+  // what happens at a waypoint
+  txt += T(40, 150, 'at each waypoint:') + T(40, 176, 'read the chapter,') + T(40, 202, 'then play its quiz');
+  ink += curve([[150, 214], [190, 250], [250, 292]]) + head(250, 292, Math.PI * 0.2);
+  // after the exam: down into the Fundus
+  ink += curve([[560, 120], [660, 130], [740, 190]]) + head(740, 190, Math.PI * 0.27);
+  txt += T(586, 104, 'after the exam');
+  // the Fundus: old courses, resting
+  quiet += curve([[740, G], [790, 330], [830, 300], [870, 330], [920, G]]) + curve([[860, G], [910, 345], [950, 330], [1000, G]]);
+  // fog over a waypoint that is due again
+  const fx = 830, fy = 300;
+  acc += `<circle cx="${fx}" cy="${fy}" r="9" fill="${t.paper}" stroke="${t.line}" stroke-width="2.2"/>`;
+  quiet += [0, 1, 2].map(k => curve([[fx - 46 + k * 8, fy - 22 - k * 13], [fx - 20 + k * 8, fy - 30 - k * 13], [fx + 6 + k * 8, fy - 22 - k * 13], [fx + 32 + k * 8, fy - 30 - k * 13], [fx + 54 + k * 8, fy - 22 - k * 13]])).join('');
+  txt += T(870, G + 34, 'the Fundus', 't', 'middle');
+  txt += T(774, 266, 'fog: due again', 'q', 'end');
+  txt += T(40, G + 34, 'before the exam', 'q') + T(40, G + 58, 'guide and quiz, waypoint by waypoint', 'q');
+  txt += T(1000, G + 58, 'long-term review brings them back', 'q', 'end');
+  return svg(t, W, H, acc, ink, txt, quiet);
+}
+
+/** Sketch: how a course comes to be, lecture script -> Claude skill -> course. */
+function skill(t) {
+  seed = 31;
+  const W = 1040, H = 340;
+  let ink = '', quiet = '', acc = '', txt = '';
+  // three sheets of paper
+  [[60, 70], [80, 88], [100, 106]].forEach(([x, y]) => { ink += line(x, y, x + 90, y) + line(x + 90, y, x + 110, y + 20) + line(x + 110, y + 20, x + 110, y + 140) + line(x + 110, y + 140, x, y + 140) + line(x, y + 140, x, y); });
+  [0, 1, 2, 3].forEach(k => { quiet += line(118, 150 + k * 18, 190, 150 + k * 18); });
+  txt += T(135, 284, 'slides, exercise sheet,', 't', 'middle') + T(135, 310, 'mock exam', 't', 'middle');
+  // arrow, the skill, arrow
+  ink += curve([[240, 170], [300, 162], [362, 170]]) + head(362, 170, 0.1);
+  ink += rect(390, 92, 280, 156);
+  txt += T(530, 134, 'claude skill', 't', 'middle') + T(530, 166, 'lernkurs-aus-skript', 'm', 'middle');
+  txt += T(530, 202, 'outline, chapters, quizzes,', 'q', 'middle') + T(530, 226, 'then check every number', 'q', 'middle');
+  ink += curve([[694, 170], [750, 162], [806, 170]]) + head(806, 170, 0.1);
+  // the course: a mountain with a trail
+  acc += `<path d="M820 236L895 96L970 236Z" fill="${ACCENT}" fill-opacity=".9"/>`;
+  ink += line(820, 236, 895, 96) + line(895, 96, 970, 236) + line(970, 236, 820, 236);
+  txt += T(895, 284, 'guide, waypoints,', 't', 'middle') + T(895, 310, 'exercise list', 't', 'middle');
+  return svg(t, W, H, acc, ink, txt, quiet);
+}
+
 /** Contour lines of one mountain, the app's picture of a course. */
 function mountain(t, cx, cy) {
   seed = 5;
@@ -109,14 +180,14 @@ function heroHTML(t) {
   return `<!doctype html><html><head><style>${FONTS}
 *{margin:0}body{width:1280px;height:640px;background:${t.paper};color:${t.ink};font-family:Geist,sans-serif;position:relative;overflow:hidden}
 .name{position:absolute;left:96px;top:82px;font-size:24px;color:${t.quiet}}
-h1{position:absolute;left:96px;top:150px;font-size:62px;font-weight:400;line-height:1.12;letter-spacing:-0.02em}
-.tag{position:absolute;left:96px;top:330px;font-size:28px;color:${t.quiet}}
+h1{position:absolute;left:96px;top:140px;font-size:56px;font-weight:400;line-height:1.12;letter-spacing:-0.02em}
+.tag{position:absolute;left:96px;top:370px;font-size:26px;color:${t.quiet}}
 svg{position:absolute;left:0;top:0}
 </style></head><body>
 <svg width="1280" height="640">${mountain(t, 1040, 500)}</svg>
 <div class="name">summa</div>
-<h1>how do i keep 25 courses<br>in my head until the exam?</h1>
-<div class="tag">all about learning, memory and games.</div>
+<h1>how do i climb to the exam<br>and still know the trail<br>a year later?</h1>
+<div class="tag">all about exam prep, games and getting knowledge back.</div>
 </body></html>`;
 }
 
@@ -135,12 +206,13 @@ async function demo(browser, theme) {
     await cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {});
   });
   await cdp.send('Page.startScreencast', { format: 'png', everyNthFrame: 1 });
-  const opt = right => page.evaluate(r => { const n = FBY[G.q.code].n; return [...document.querySelectorAll('.opt')].findIndex(o => o.textContent.includes(n) === r); }, right);
+  // index of a right or wrong option for the current question (mc: first answer is right, tf: v)
+  const opt = right => page.evaluate(r => { const q = G.q, ok = q.t === 'tf' ? (q.v ? 'Richtig' : 'Falsch') : q.a[0]; return [...document.querySelectorAll('.opt')].findIndex(o => (o.textContent.replace(/^\d/, '').trim() === ok) === r); }, right);
   await page.waitForTimeout(900);
   await page.click('text=Weitergehen'); await page.waitForTimeout(1300);
   await page.click(`.opt >> nth=${await opt(true)}`); await page.waitForTimeout(1500); // right: +5 Hm
   await page.getByRole('button', { name: 'Weiter', exact: true }).click(); await page.waitForTimeout(1100);
-  await page.click(`.opt >> nth=${await opt(false)}`); await page.waitForTimeout(2600); // wrong: the look-alikes, and it comes back
+  await page.click(`.opt >> nth=${await opt(false)}`); await page.waitForTimeout(2800); // wrong: the explanation, and it comes back
   const end = Date.now() / 1000;
   await cdp.send('Page.stopScreencast');
   await ctx.close();
@@ -154,6 +226,8 @@ async function demo(browser, theme) {
 const browser = await chromium.launch();
 for (const [name, t] of Object.entries(THEMES)) {
   fs.writeFileSync(path.join(out, `loop-${name}.svg`), diagram(t));
+  fs.writeFileSync(path.join(out, `trail-${name}.svg`), trail(t));
+  fs.writeFileSync(path.join(out, `skill-${name}.svg`), skill(t));
   const page = await browser.newPage({ viewport: { width: 1280, height: 640 } });
   await page.setContent(heroHTML(t)); await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: path.join(out, `hero-${name}.png`) });
@@ -161,4 +235,4 @@ for (const [name, t] of Object.entries(THEMES)) {
   if (!process.argv.includes('--no-demo')) await demo(browser, name);
 }
 await browser.close();
-console.log('docs/assets: hero, loop and demo, light and dark');
+console.log('docs/assets: hero, sketches and demo, light and dark');
